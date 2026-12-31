@@ -1,6 +1,7 @@
 import os
 import platform
 import shutil
+import stat
 import zipfile
 
 from src import banner
@@ -26,24 +27,20 @@ def zip_folder(folder_path):
 
     # 创建一个同名的zip文件
     zip_file_path = os.path.join(local, name)
-    archive = zipfile.ZipFile(zip_file_path, "w", zipfile.ZIP_DEFLATED)
-
-    # 遍历文件夹中的所有文件和子文件夹
-    for root, dirs, files in os.walk(abs_folder_path):
-        for file in files:
-            if file == name:
-                continue
-            if file.endswith(".py") or file.endswith(".ico") or file.endswith(".txt"):
-                continue
-            file_path = os.path.join(root, file)
-            if ".git" in file_path:
-                continue
-            print(f"Adding: {file_path}")
-            # 将文件添加到zip文件中
-            archive.write(file_path, os.path.relpath(file_path, abs_folder_path))
-
-    # 关闭zip文件
-    archive.close()
+    with zipfile.ZipFile(zip_file_path, "w", zipfile.ZIP_DEFLATED) as archive:
+        # 遍历文件夹中的所有文件和子文件夹
+        for root, dirs, files in os.walk(abs_folder_path):
+            for file in files:
+                if file == name:
+                    continue
+                if file.endswith(".py") or file.endswith(".ico") or file.endswith(".txt"):
+                    continue
+                file_path = os.path.join(root, file)
+                if ".git" in file_path:
+                    continue
+                print(f"Adding: {file_path}")
+                # 将文件添加到zip文件中
+                archive.write(file_path, os.path.relpath(file_path, abs_folder_path))
     print(f"Done!")
 
 
@@ -77,19 +74,20 @@ for i in os.listdir(local):
         if os.path.isdir(local + os.sep + i):
             try:
                 shutil.rmtree(local + os.sep + i)
-            except Exception or OSError as e:
+            except Exception as e:
                 print(e)
         elif os.path.isfile(local + os.sep + i):
             try:
                 os.remove(local + os.sep + i)
-            except Exception or OSError as e:
+            except Exception as e:
                 print(e)
     else:
         print(i)
 if os.name == 'posix':
     for root, dirs, files in os.walk(local, topdown=True):
         for i in files:
-            print(f"Chmod {os.path.join(root, i)}")
-            os.system(f"chmod a+x {os.path.join(root, i)}")
+            file_path = os.path.join(root, i)
+            print(f"Chmod {file_path}")
+            os.chmod(file_path, os.stat(file_path).st_mode | stat.S_IXUSR | stat.S_IXGRP | stat.S_IXOTH)
 
 zip_folder(".")

@@ -76,21 +76,13 @@ class Magisk_patch:
     def exec(self, *args, out=0):
         full = [self.magiskboot, *args]
         conf = subprocess.CREATE_NO_WINDOW if os.name != 'posix' else 0
-        try:
-            ret = subprocess.Popen(full, shell=False, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                                   stderr=subprocess.STDOUT, creationflags=conf)
+        with subprocess.Popen(full, shell=False, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, creationflags=conf) as ret:
             for i in iter(ret.stdout.readline, b""):
                 if out == 0:
                     print(i.decode("utf-8", "ignore").strip())
-        except subprocess.CalledProcessError as e:
-            ret = None
-            ret.wait = self.error
-            ret.returncode = 1
-            for i in iter(e.stdout.readline, b""):
-                if out == 0:
-                    print(i.decode("utf-8", "ignore").strip())
-        ret.wait()
-        return ret.returncode
+            ret.wait()
+            return ret.returncode
 
     def unpack(self):
         ret = self.exec('unpack', self.boot_img)
