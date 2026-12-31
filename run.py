@@ -131,11 +131,13 @@ def error(exception_type, exception, traceback):
 
 
 def sha1(file_path):
-    if os.path.exists(file_path):
-        with open(file_path, 'rb') as f:
-            return hashlib.sha1(f.read()).hexdigest()
-    else:
+    if not os.path.exists(file_path):
         return ''
+    digest = hashlib.sha1()
+    with open(file_path, 'rb') as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 if not os.path.exists(ebinner):
@@ -1647,11 +1649,9 @@ def inpacker(name, project, form, ftype, json_=None):
         call(["img2simg", out_img, f"{out_img}.s"])
         os.remove(out_img)
         os.rename(out_img + ".s", out_img)
-    if form in ['br', 'dat']:
-        rdi(name)
     if form in ['dat', 'br']:
-        yecho(f"Packing [DAT]:{name}")
         rdi(name)
+        yecho(f"Packing [DAT]:{name}")
         try:
             os.remove(project + "/TI_out/" + name + ".patch.dat")
         except (Exception, BaseException):

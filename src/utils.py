@@ -46,11 +46,19 @@ ostype = plat.system()
 binner = elocal + os.sep + "bin"
 ebinner = binner + os.sep + ostype + os.sep + platform + os.sep
 
+
+def _decode_output(line):
+    try:
+        return line.decode("utf-8").strip()
+    except UnicodeDecodeError:
+        return line.decode("gbk").strip()
+
+
 def call(exe, extra_path=True, out=0):
     if isinstance(exe, list):
-        cmd = exe
+        cmd = list(exe)
         if extra_path:
-            cmd[0] = f"{ebinner}{exe[0]}"
+            cmd[0] = f"{ebinner}{cmd[0]}"
         cmd = [i for i in cmd if i]
     else:
         cmd = f'{ebinner}{exe}' if extra_path else exe
@@ -58,28 +66,15 @@ def call(exe, extra_path=True, out=0):
             cmd = cmd.split()
     conf = subprocess.CREATE_NO_WINDOW if os.name != 'posix' else 0
     try:
-        ret = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               stderr=subprocess.STDOUT, creationflags=conf)
-        for i in iter(ret.stdout.readline, b""):
-            if out == 0:
-                try:
-                    out_put = i.decode("utf-8").strip()
-                except (Exception, BaseException):
-                    out_put = i.decode("gbk").strip()
-                print(out_put)
-    except subprocess.CalledProcessError as e:
-        for i in iter(e.stdout.readline, b""):
-            if out == 0:
-                try:
-                    out_put = i.decode("utf-8").strip()
-                except (Exception, BaseException):
-                    out_put = i.decode("gbk").strip()
-                print(out_put)
-        return 2
+        with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, creationflags=conf) as ret:
+            for line in iter(ret.stdout.readline, b""):
+                if out == 0:
+                    print(_decode_output(line))
+            ret.wait()
+            return ret.returncode
     except FileNotFoundError:
         return 2
-    ret.wait()
-    return ret.returncode
 
 dn = None
 formats = ([b'PK', "zip"], [b'OPPOENCRYPT!', "ozip"], [b'7z', "7z"], [b'\x53\xef', 'ext', 1080],
